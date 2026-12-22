@@ -1,0 +1,8 @@
+<settings>
+  <setting name="*issuer" value="MTA Server" />
+  <setting name="*period" value="[30]" />
+  <setting name="*digits" value="[6]" />
+  <setting name="*window" value="[1]" />
+  <setting name="*maxAttempts" value="[5]" />
+  <setting name="*lockSeconds" value="[60]" />
+</settings>

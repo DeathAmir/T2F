@@ -8,25 +8,38 @@ on:
 permissions:
   contents: read
 jobs:
-  build:
-    strategy:
-      matrix:
-        include:
-          - os: windows-latest
-            artifact: t2f-windows-x64
-          - os: ubuntu-latest
-            artifact: t2f-linux-x64
-    runs-on: ${{ matrix.os }}
+  windows-msvc:
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - run: cmake -S modules/twofactor/native -B build -DCMAKE_BUILD_TYPE=Release
-      - run: cmake --build build --config Release --parallel
+      - name: Configure with Microsoft Visual C++
+        run: cmake -S modules/twofactor/native -B build -A x64 -DCMAKE_BUILD_TYPE=Release
+      - name: Build DLL and tests
+        run: cmake --build build --config Release --parallel
+      - name: Run tests
+        run: ctest --test-dir build -C Release --output-on-failure
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.artifact }}
-          path: |
-            build/**/t2f_crypto.dll
-            build/**/libt2f_crypto.so
-            build/t2f_crypto.dll
-            build/libt2f_crypto.so
+          name: t2f-windows-msvc-x64
+          path: build/Release/t2f_crypto.dll
+          if-no-files-found: error
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build g++ pkg-config liboath-dev
+          pkg-config --modversion liboath
+      - name: Configure
+        run: cmake -S modules/twofactor/native -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Build SO and tests
+        run: cmake --build build --parallel
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: t2f-linux-x64
+          path: build/libt2f_crypto.so
           if-no-files-found: error

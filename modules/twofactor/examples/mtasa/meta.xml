@@ -1,0 +1,6 @@
+<meta>
+  <info name="T2F Login Integration Example" author="DeathAmir" version="1.0.0" type="script" />
+  <script src="server.lua" type="server" />
+  <script src="client.lua" type="client" />
+  <include resource="t2f" />
+</meta>
