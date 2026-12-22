@@ -1,6 +1,7 @@
 #include "t2f_crypto.h"
 #include <cstdio>
 #include <cstring>
+#include <initializer_list>
 int main() {
     // RFC 6238 Appendix B, SHA-1 test vector: secret "12345678901234567890", T=59.
     const char* secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";

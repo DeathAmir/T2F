@@ -1,9 +1,0 @@
-<meta>
-  <info author="DeathAmir" name="T2F Two-Factor Authentication" version="1.1.0" type="script" />
-  <script src="server.lua" type="server" />
-  <export function="beginEnrollment" type="server" />
-  <export function="confirmEnrollment" type="server" />
-  <export function="verify" type="server" />
-  <export function="isEnabled" type="server" />
-  <export function="disable" type="server" />
-</meta>

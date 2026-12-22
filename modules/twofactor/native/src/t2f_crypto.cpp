@@ -1,6 +1,8 @@
 #include "t2f_crypto.h"
 #include <cstdlib>
 #include <cstring>
+#include <vector>
+#include <cstring>
 #include <mutex>
 #if defined(_WIN32)
 # include <windows.h>
@@ -55,7 +57,7 @@ extern "C" T2F_API int t2f_totp_generate(const char* secret,uint64_t now,unsigne
  if(!secret||!out||!period||digits<6||digits>8||cap<digits+1)return T2F_INVALID_ARGUMENT;
 #if defined(_WIN32)
  auto key=decodeBase32(secret);if(key.size()<16||!algorithmName(algorithm))return T2F_INVALID_SECRET;
- uint64_t counter=now/period;unsigned char msg[8];for(int i=7;i>=0;--i){msg[i]=unsigned char(counter);counter>>=8;}
+ uint64_t counter=now/period;unsigned char msg[8];for(int i=7;i>=0;--i){msg[i]=static_cast<unsigned char>(counter);counter>>=8;}
  unsigned char mac[64]={};if(!hmacDigest(key.data(),ULONG(key.size()),msg,8,algorithm,mac,sizeof(mac)))return T2F_CRYPTO_ERROR;
  ULONG macLen=algorithm==T2F_SHA1?20:algorithm==T2F_SHA256?32:64;unsigned offset=mac[macLen-1]&15;if(offset+4>macLen)return T2F_CRYPTO_ERROR;
  uint32_t bin=((uint32_t(mac[offset])&127)<<24)|(uint32_t(mac[offset+1])<<16)|(uint32_t(mac[offset+2])<<8)|mac[offset+3],mod=1;for(unsigned i=0;i<digits;++i)mod*=10;bin%=mod;
@@ -71,7 +73,7 @@ extern "C" T2F_API int t2f_totp_validate(const char* secret,uint64_t now,unsigne
  unsigned digits=unsigned(std::strlen(otp));
 #if defined(_WIN32)
  auto key=decodeBase32(secret);if(key.size()<16||!algorithmName(algorithm))return T2F_INVALID_SECRET;uint64_t current=now/period;int64_t w=int64_t(window);
- for(int64_t delta=-w;delta<=w;++delta){if(delta<0&&current<uint64_t(-delta))continue;uint64_t c=delta<0?current-uint64_t(-delta):current+uint64_t(delta);unsigned char msg[8],mac[64]={};uint64_t v=c;for(int i=7;i>=0;--i){msg[i]=unsigned char(v);v>>=8;}
+ for(int64_t delta=-w;delta<=w;++delta){if(delta<0&&current<uint64_t(-delta))continue;uint64_t c=delta<0?current-uint64_t(-delta):current+uint64_t(delta);unsigned char msg[8],mac[64]={};uint64_t v=c;for(int i=7;i>=0;--i){msg[i]=static_cast<unsigned char>(v);v>>=8;}
   if(!hmacDigest(key.data(),ULONG(key.size()),msg,8,algorithm,mac,sizeof(mac)))continue;ULONG macLen=algorithm==T2F_SHA1?20:algorithm==T2F_SHA256?32:64;unsigned off=mac[macLen-1]&15;if(off+4>macLen)continue;uint32_t bin=((uint32_t(mac[off])&127)<<24)|(uint32_t(mac[off+1])<<16)|(uint32_t(mac[off+2])<<8)|mac[off+3],mod=1;for(unsigned i=0;i<digits;++i)mod*=10;bin%=mod;char expected[9]={};for(int i=int(digits)-1;i>=0;--i){expected[i]=char('0'+bin%10);bin/=10;}unsigned diff=0;for(unsigned i=0;i<digits;++i)diff|=unsigned(expected[i]^otp[i]);SecureZeroMemory(mac,sizeof(mac));if(diff==0){if(counterOut)*counterOut=c;if(posOut)*posOut=int(delta);SecureZeroMemory(key.data(),key.size());return T2F_OK;}}
  SecureZeroMemory(key.data(),key.size());return T2F_INVALID_OTP;
 #else
