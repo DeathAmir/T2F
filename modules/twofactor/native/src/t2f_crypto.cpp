@@ -1,8 +1,8 @@
 #include "t2f_crypto.h"
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <vector>
-#include <cstring>
 #include <mutex>
 #if defined(_WIN32)
 # include <windows.h>
@@ -61,7 +61,7 @@ extern "C" T2F_API int t2f_totp_generate(const char* secret,uint64_t now,unsigne
  unsigned char mac[64]={};if(!hmacDigest(key.data(),ULONG(key.size()),msg,8,algorithm,mac,sizeof(mac)))return T2F_CRYPTO_ERROR;
  ULONG macLen=algorithm==T2F_SHA1?20:algorithm==T2F_SHA256?32:64;unsigned offset=mac[macLen-1]&15;if(offset+4>macLen)return T2F_CRYPTO_ERROR;
  uint32_t bin=((uint32_t(mac[offset])&127)<<24)|(uint32_t(mac[offset+1])<<16)|(uint32_t(mac[offset+2])<<8)|mac[offset+3],mod=1;for(unsigned i=0;i<digits;++i)mod*=10;bin%=mod;
- for(int i=int(digits)-1;i>=0;--i){out[i]=char('0'+bin%10);bin/=10;}out[digits]='\0';SecureZeroMemory(key.data(),key.size());SecureZeroMemory(mac,sizeof(mac));return T2F_OK;
+ for(int i=int(digits)-1;i>=0;--i){out[i]=char('0'+bin%10);bin/=10;}out[digits]='\0';std::fill(key.begin(),key.end(),0);std::fill(mac,mac+sizeof(mac),0);return T2F_OK;
 #else
  if(!initOath())return T2F_CRYPTO_ERROR;int flags=oathFlag(algorithm);if(flags<0)return T2F_INVALID_ARGUMENT;
  char* key=nullptr;size_t len=0;if(!decodeOath(secret,&key,&len)){std::free(key);return T2F_INVALID_SECRET;}
@@ -69,7 +69,7 @@ extern "C" T2F_API int t2f_totp_generate(const char* secret,uint64_t now,unsigne
 #endif
 }
 extern "C" T2F_API int t2f_totp_validate(const char* secret,uint64_t now,unsigned period,size_t window,unsigned algorithm,const char* otp,uint64_t* counterOut,int* posOut) {
- if(!secret||!otp||!period||std::strlen(otp)<6||std::strlen(otp)>8)return T2F_INVALID_ARGUMENT;
+ if(!secret||!otp||!period||window>10||std::strlen(otp)<6||std::strlen(otp)>8)return T2F_INVALID_ARGUMENT;
  unsigned digits=unsigned(std::strlen(otp));
 #if defined(_WIN32)
  auto key=decodeBase32(secret);if(key.size()<16||!algorithmName(algorithm))return T2F_INVALID_SECRET;uint64_t current=now/period;int64_t w=int64_t(window);
