@@ -8,6 +8,19 @@ on:
 permissions:
   contents: read
 jobs:
+  windows-msvc:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure with Microsoft Visual C++
+        run: cmake -S modules/twofactor/native -B build -A x64 -DCMAKE_BUILD_TYPE=Release
+      - name: Build DLL
+        run: cmake --build build --config Release --parallel
+      - uses: actions/upload-artifact@v4
+        with:
+          name: t2f-windows-msvc-x64
+          path: build/Release/t2f_crypto.dll
+          if-no-files-found: error
   linux:
     runs-on: ubuntu-24.04
     steps:
@@ -19,35 +32,10 @@ jobs:
           pkg-config --modversion liboath
       - name: Configure
         run: cmake -S modules/twofactor/native -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-      - name: Build
+      - name: Build SO
         run: cmake --build build --parallel
       - uses: actions/upload-artifact@v4
         with:
           name: t2f-linux-x64
           path: build/libt2f_crypto.so
-          if-no-files-found: error
-  windows:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: msys2/setup-msys2@v2
-        with:
-          msystem: MINGW64
-          update: true
-          install: >-
-            mingw-w64-x86_64-toolchain
-            mingw-w64-x86_64-cmake
-            mingw-w64-x86_64-ninja
-            mingw-w64-x86_64-pkgconf
-            mingw-w64-x86_64-oath-toolkit
-      - name: Configure and build
-        shell: msys2 {0}
-        run: |
-          pkg-config --modversion liboath
-          cmake -S modules/twofactor/native -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          cmake --build build --parallel
-      - uses: actions/upload-artifact@v4
-        with:
-          name: t2f-windows-x64
-          path: build/libt2f_crypto.dll
           if-no-files-found: error
