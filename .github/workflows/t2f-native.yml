@@ -1,0 +1,43 @@
+name: T2F native helper
+
+on:
+  push:
+    paths:
+      - "modules/twofactor/native/**"
+      - ".github/workflows/t2f-native.yml"
+  pull_request:
+    paths:
+      - "modules/twofactor/native/**"
+      - ".github/workflows/t2f-native.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            artifact: t2f-native-windows
+          - os: ubuntu-latest
+            artifact: t2f-native-linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S modules/twofactor/native -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Upload library
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            build/**/t2f_crypto.dll
+            build/**/libt2f_crypto.so
+            build/t2f_crypto.dll
+            build/libt2f_crypto.so
+          if-no-files-found: error
