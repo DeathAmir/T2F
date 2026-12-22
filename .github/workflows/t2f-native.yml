@@ -8,25 +8,46 @@ on:
 permissions:
   contents: read
 jobs:
-  build:
-    strategy:
-      matrix:
-        include:
-          - os: windows-latest
-            artifact: t2f-windows-x64
-          - os: ubuntu-latest
-            artifact: t2f-linux-x64
-    runs-on: ${{ matrix.os }}
+  linux:
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: cmake -S modules/twofactor/native -B build -DCMAKE_BUILD_TYPE=Release
-      - run: cmake --build build --config Release --parallel
+      - name: Install OATH Toolkit
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build g++ pkg-config liboath-dev
+          pkg-config --modversion liboath
+      - name: Configure
+        run: cmake -S modules/twofactor/native -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --parallel
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.artifact }}
-          path: |
-            build/**/t2f_crypto.dll
-            build/**/libt2f_crypto.so
-            build/t2f_crypto.dll
-            build/libt2f_crypto.so
+          name: t2f-linux-x64
+          path: build/libt2f_crypto.so
+          if-no-files-found: error
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-toolchain
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-pkgconf
+            mingw-w64-x86_64-oath-toolkit
+      - name: Configure and build
+        shell: msys2 {0}
+        run: |
+          pkg-config --modversion liboath
+          cmake -S modules/twofactor/native -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+      - uses: actions/upload-artifact@v4
+        with:
+          name: t2f-windows-x64
+          path: build/libt2f_crypto.dll
           if-no-files-found: error
