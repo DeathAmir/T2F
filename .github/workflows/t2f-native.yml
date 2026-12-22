@@ -1,38 +1,27 @@
-name: T2F native helper
-
+name: T2F native builds
 on:
   push:
-    paths:
-      - "modules/twofactor/native/**"
-      - ".github/workflows/t2f-native.yml"
+    paths: ["modules/twofactor/native/**", ".github/workflows/t2f-native.yml"]
   pull_request:
-    paths:
-      - "modules/twofactor/native/**"
-      - ".github/workflows/t2f-native.yml"
+    paths: ["modules/twofactor/native/**", ".github/workflows/t2f-native.yml"]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   build:
     strategy:
-      fail-fast: false
       matrix:
         include:
           - os: windows-latest
-            artifact: t2f-native-windows
+            artifact: t2f-windows-x64
           - os: ubuntu-latest
-            artifact: t2f-native-linux
+            artifact: t2f-linux-x64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - name: Configure
-        run: cmake -S modules/twofactor/native -B build -DCMAKE_BUILD_TYPE=Release
-      - name: Build
-        run: cmake --build build --config Release --parallel
-      - name: Upload library
-        uses: actions/upload-artifact@v4
+      - run: cmake -S modules/twofactor/native -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --config Release --parallel
+      - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
           path: |
